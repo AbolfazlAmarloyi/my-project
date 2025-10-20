@@ -1,0 +1,55 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سوره‌های مورد علاقه من</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
+    <style>
+        /* از همان استایل‌های فایل surah_list.html استفاده می‌کنیم */
+        @font-face {
+            font-family: 'UthmanicFont';
+            src: url("{% static 'fonts/uthman.otf' %}") format('opentype');
+        }
+        :root { --primary-color: #2e7d32; --light-gray: #f5f5f5; }
+        body { font-family: -apple-system, sans-serif; background-color: var(--light-gray); background-image: url("{% static 'images/bg_texture.jpg' %}"); background-repeat: repeat; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 20px auto; background: #fff; padding: 20px 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 30px; }
+        .list-group { padding: 0; list-style: none; border: 1px solid #ddd; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .list-group-item { padding: 18px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: #333; transition: background-color 0.2s; }
+        .list-group-item:last-child { border-bottom: none; }
+        .list-group-item:hover { background-color: #f8f9fa; }
+        .surah-name { font-family: 'UthmanicFont', serif; font-size: 1.6em; font-weight: bold; color: #34495e; }
+        .revelation-badge { background-color: #95a5a6; color: white; padding: 5px 12px; font-size: 0.8em; border-radius: 15px; }
+        .empty-state { text-align: center; padding: 50px 20px; color: #777; }
+        .back-link { display: inline-block; margin-top: 20px; color: var(--primary-color); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="bi bi-star-fill" style="color: #ffc107;"></i> سوره‌های مورد علاقه من</h1>
+
+        {% if favorite_surahs %}
+            <div class="list-group">
+                {% for fav in favorite_surahs %}
+                    <a href="{% url 'quran:surah_detail' surah_number=fav.surah.number %}" class="list-group-item">
+                        <div>
+                            <span class="surah-name">{{ fav.surah.number }}. {{ fav.surah.name }}</span>
+                        </div>
+                        <span class="revelation-badge">{{ fav.surah.get_revelation_place_farsi }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>شما هنوز سوره‌ای را به لیست علاقه‌مندی‌های خود اضافه نکرده‌اید.</p>
+                <p>برای اضافه کردن، به صفحه اصلی بروید و روی آیکون ستاره <i class="bi bi-star"></i> کنار نام سوره کلیک کنید.</p>
+                <a href="{% url 'quran:surah_list' %}" class="back-link">بازگشت به فهرست سوره‌ها</a>
+            </div>
+        {% endif %}
+
+    </div>
+</body>
+</html>

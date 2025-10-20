@@ -1,0 +1,247 @@
+{% load static %}
+{% load quran_filters %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ surah.name }}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
+    <style>
+        @font-face {
+            font-family: 'UthmanicFont';
+            src: url("{% static 'quran/fonts/uthman.otf' %}") format('opentype');
+        }
+        :root { 
+            --primary-color: #2e7d32; 
+            --light-gray: #f0f2f5; 
+            --text-color: #333;
+            --ayah-highlight-color: #e8f5e9;
+        }
+        body { font-family: -apple-system, sans-serif; background-color: var(--light-gray); margin: 0; }
+        .main-header {
+            background-color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .main-header h1 { font-size: 1.5em; margin: 0; color: var(--text-color); }
+        .content-container { padding: 20px; max-width: 800px; margin: 0 auto; padding-bottom: 120px; }
+        .surah-header { text-align: center; padding-bottom: 20px; border-bottom: 1px solid #eee; margin-bottom: 20px; }
+        .surah-header h1 { font-family: 'UthmanicFont', serif; font-size: 3em; margin: 0; }
+        .surah-header p { color: #7f8c8d; }
+        .basmala { text-align: center; font-family: 'UthmanicFont', serif; font-size: 2em; padding-bottom: 20px; border-bottom: 1px solid #e0e0e0; }
+        .ayah { padding: 25px 10px; border-bottom: 1px solid #e9e9e9; transition: background-color 0.3s; border-radius: 8px; background: #fff; margin-bottom: 10px; }
+        .ayah.playing { background-color: var(--ayah-highlight-color); }
+        .ayah-content { display: flex; align-items: center; gap: 20px; }
+        .ayah-main-text { flex-grow: 1; }
+        .arabic-text { font-family: 'UthmanicFont', serif; font-size: 2.2em; line-height: 2.2; text-align: right; margin: 0 0 15px 0; }
+        .farsi-text { font-size: 1.1em; line-height: 1.8; color: #444; }
+        .ayah-side-controls { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .ayah-number { width: 45px; height: 45px; background-image: url("{% static 'quran/images/ayah_emblem.png' %}"); background-size: contain; background-position: center; display: flex; align-items: center; justify-content: center; font-family: 'UthmanicFont', serif; font-size: 1.2em; border: none; }
+        .play-ayah-btn { background: transparent; color: var(--primary-color); border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 2em; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .play-ayah-btn:hover { background-color: var(--primary-color); color: white; }
+        .play-ayah-btn:disabled { color: #ccc; cursor: not-allowed; }
+        .play-ayah-btn:disabled:hover { background: transparent; color: #ccc; }
+        .main-audio-player { position: fixed; bottom: 0; left: 0; right: 0; background-color: #fff; padding: 10px 20px; box-shadow: 0 -2px 10px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 20px; z-index: 1000; }
+        .player-controls { display: flex; align-items: center; gap: 10px; }
+        .player-controls button { background-color: var(--primary-color); border: none; color: white; width: 45px; height: 45px; border-radius: 50%; font-size: 1.3em; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .player-controls button:disabled { background-color: #9E9E9E; cursor: not-allowed; }
+        .progress-wrapper { flex-grow: 1; display: flex; align-items: center; gap: 10px; }
+        .progress-container { width: 100%; height: 8px; background-color: #e0e0e0; border-radius: 4px; cursor: pointer; }
+        .progress-bar { width: 0%; height: 100%; background-color: var(--primary-color); border-radius: 4px; }
+        .time-display { font-size: 0.9em; color: #555; min-width: 50px; direction: ltr; }
+        .now-playing-title { font-size: 0.9em; color: #777; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+        
+        /* === بخش ریسپانسیو === */
+        @media (max-width: 768px) {
+            .surah-header h1 { font-size: 2.5em; }
+            .arabic-text { font-size: 1.8em; line-height: 2; }
+            .farsi-text { font-size: 1em; }
+            .main-audio-player { flex-wrap: wrap; padding: 10px; gap: 10px; }
+            .progress-wrapper { flex-basis: 100%; order: -1; gap: 15px; }
+            .player-controls { flex-grow: 1; justify-content: center; }
+            .now-playing-title { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <a href="{% url 'quran:surah_list' %}" style="font-size: 1.8em; color: var(--text-color);"><i class="bi bi-arrow-right"></i></a>
+        <h1>{{ surah.name }}</h1>
+        <div style="width: 24px;"></div>
+    </header>
+
+    <div class="content-container">
+        <div class="surah-header">
+            <p>( سوره شماره {{ surah.number }} - محل نزول: {{ surah.get_revelation_place_display }} )</p>
+        </div>
+        
+        {% if surah.number != 1 and surah.number != 9 %}
+            <div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+        {% endif %}
+    
+        <div id="ayah-list">
+            {% for ayah in ayahs %}
+            <div class="ayah" id="ayah-{{ forloop.counter0 }}">
+                <div class="ayah-content">
+                    <div class="ayah-main-text">
+                        <p class="arabic-text">{{ ayah.text_arabic|clean_basmala:surah.number }}</p>
+                        <p class="farsi-text">{{ ayah.text_farsi }}</p>
+                    </div>
+                    <div class="ayah-side-controls">
+                        <div class="ayah-number">{{ ayah.number_in_surah }}</div>
+                        <button class="play-ayah-btn" data-index="{{ forloop.counter0 }}">
+                            <i class="bi bi-play-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="main-audio-player">
+        <div class="player-controls">
+            <button id="prev-btn" title="آیه قبلی"><i class="bi bi-skip-backward-fill"></i></button>
+            <button id="main-play-pause-btn" title="پخش/توقف"><i class="bi bi-play-fill"></i></button>
+            <button id="next-btn" title="آیه بعدی"><i class="bi bi-skip-forward-fill"></i></button>
+        </div>
+        <div class="progress-wrapper">
+            <div class="progress-container" id="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="time-display" id="time-display">0:00 / 0:00</div>
+        </div>
+        <div class="now-playing-title" id="now-playing-title"></div>
+        <audio id="main-audio-element" preload="metadata"></audio>
+    </div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const mainAudio = document.getElementById('main-audio-element');
+        const mainPlayPauseBtn = document.getElementById('main-play-pause-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nowPlayingTitle = document.getElementById('now-playing-title');
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const timeDisplay = document.getElementById('time-display');
+        const allAyahButtons = document.querySelectorAll('.play-ayah-btn');
+        let currentPlaylist = [];
+        let currentTrackIndex = -1;
+
+        function fetchAndLoadPlaylist(reciterId) {
+            const url = `/playlist/surah/{{ surah.number }}/reciter/${reciterId}/`;
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    currentPlaylist = data;
+                    if (data.length === 0) {
+                        nowPlayingTitle.textContent = "صوتی برای این قاری یافت نشد.";
+                        disablePlayer();
+                    } else {
+                        const savedReciterName = localStorage.getItem('selectedReciterName');
+                        nowPlayingTitle.textContent = `قاری: ${savedReciterName}`;
+                    }
+                }).catch(error => {
+                    nowPlayingTitle.textContent = "خطا در بارگذاری صوت‌ها";
+                    disablePlayer();
+                });
+        }
+
+        function playTrack(index) {
+            document.querySelectorAll('.ayah.playing').forEach(el => el.classList.remove('playing'));
+            allAyahButtons.forEach(btn => btn.innerHTML = '<i class="bi bi-play-fill"></i>');
+            if (index >= 0 && index < currentPlaylist.length) {
+                currentTrackIndex = index;
+                const track = currentPlaylist[index];
+                mainAudio.src = track.src;
+                nowPlayingTitle.textContent = track.title;
+                mainAudio.play();
+                const ayahToHighlight = document.getElementById(`ayah-${track.ayah_index}`);
+                if (ayahToHighlight) {
+                    ayahToHighlight.classList.add('playing');
+                    ayahToHighlight.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const btnToUpdate = ayahToHighlight.querySelector('.play-ayah-btn');
+                    if(btnToUpdate) btnToUpdate.innerHTML = '<i class="bi bi-pause-fill"></i>';
+                }
+            } else {
+                currentTrackIndex = -1;
+                nowPlayingTitle.textContent = "پخش تمام شد.";
+            }
+            updatePlayPauseIcons();
+        }
+
+        function updatePlayPauseIcons() {
+            mainPlayPauseBtn.innerHTML = mainAudio.paused ? '<i class="bi bi-play-fill"></i>' : '<i class="bi bi-pause-fill"></i>';
+        }
+
+        function disablePlayer() {
+            document.querySelectorAll('.player-controls button, .play-ayah-btn').forEach(btn => btn.disabled = true);
+        }
+
+        const savedReciterId = localStorage.getItem('selectedReciterId');
+        if (savedReciterId) {
+            const savedReciterName = localStorage.getItem('selectedReciterName');
+            nowPlayingTitle.textContent = `در حال بارگذاری صوت‌های ${savedReciterName}...`;
+            fetchAndLoadPlaylist(savedReciterId);
+        } else {
+            nowPlayingTitle.textContent = "لطفاً از صفحه اصلی یک قاری انتخاب کنید.";
+            disablePlayer();
+        }
+
+        allAyahButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const ayahIndexToPlay = parseInt(button.dataset.index);
+                const trackIndex = currentPlaylist.findIndex(track => track.ayah_index === ayahIndexToPlay);
+                if (trackIndex !== -1) {
+                    if(currentTrackIndex === trackIndex && !mainAudio.paused) {
+                        mainAudio.pause();
+                    } else {
+                        playTrack(trackIndex);
+                    }
+                } else {
+                    alert("فایل صوتی برای این آیه با قاری انتخاب شده، یافت نشد.");
+                }
+            });
+        });
+        
+        mainPlayPauseBtn.addEventListener('click', () => {
+            if (mainAudio.paused) {
+                if (currentTrackIndex === -1 && currentPlaylist.length > 0) playTrack(0);
+                else mainAudio.play();
+            } else {
+                mainAudio.pause();
+            }
+        });
+        
+        nextBtn.addEventListener('click', () => { if(currentTrackIndex < currentPlaylist.length - 1) playTrack(currentTrackIndex + 1); });
+        prevBtn.addEventListener('click', () => { if(currentTrackIndex > 0) playTrack(currentTrackIndex - 1); });
+        
+        mainAudio.addEventListener('ended', () => nextBtn.click());
+        mainAudio.addEventListener('play', updatePlayPauseIcons);
+        mainAudio.addEventListener('pause', updatePlayPauseIcons);
+
+        mainAudio.addEventListener('timeupdate', () => {
+            if (mainAudio.duration) {
+                progressBar.style.width = `${(mainAudio.currentTime / mainAudio.duration) * 100}%`;
+                const formatTime = s => `${Math.floor(s/60)}:${Math.floor(s%60).toString().padStart(2,'0')}`;
+                timeDisplay.textContent = `${formatTime(mainAudio.currentTime)} / ${formatTime(mainAudio.duration)}`;
+            }
+        });
+
+        progressContainer.addEventListener('click', (e) => {
+            if (mainAudio.duration) {
+                const width = progressContainer.clientWidth;
+                const clickX = e.offsetX;
+                mainAudio.currentTime = (clickX / width) * mainAudio.duration;
+            }
+        });
+    });
+    </script>
+</body>
+</html>

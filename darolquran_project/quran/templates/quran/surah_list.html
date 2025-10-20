@@ -1,0 +1,358 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>فهرست سوره‌ها</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
+    <style>
+        @font-face {
+            font-family: 'UthmanicFont';
+            src: url("{% static 'quran/fonts/uthman.otf' %}") format('opentype');
+        }
+        :root { 
+            --primary-color: #2e7d32; 
+            --light-gray: #f0f2f5; 
+            --text-color: #333;
+            --favorite-color: #ffc107; 
+        }
+        body { 
+            font-family: -apple-system, sans-serif; 
+            background-color: var(--light-gray); 
+            margin: 0;
+        }
+        .main-header {
+            background-color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .main-header h1 {
+            font-size: 1.5em;
+            margin: 0;
+            color: var(--text-color);
+        }
+        .menu-toggle-btn {
+            background: none;
+            border: none;
+            font-size: 1.8em;
+            cursor: pointer;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            list-style: none;
+            padding: 10px 0;
+            margin: 0;
+            width: 200px;
+            z-index: 101;
+        }
+        .dropdown-menu.show { display: block; }
+        .dropdown-menu li a, .dropdown-menu li button {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 20px;
+            text-decoration: none;
+            color: #333;
+            background: none;
+            border: none;
+            width: 100%;
+            text-align: right;
+            cursor: pointer;
+            font-size: 1em;
+            font-family: inherit;
+        }
+        .dropdown-menu li a:hover, .dropdown-menu li button:hover { background-color: #f5f5f5; }
+        .content-container { padding: 20px; max-width: 800px; margin: 0 auto; }
+        .reciter-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: none;
+            width: 100%;
+            text-align: right;
+        }
+        .reciter-card img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .reciter-card .info { flex-grow: 1; }
+        .reciter-card .info p { margin: 0; color: #888; font-size: 0.9em; }
+        .reciter-card .info h3 { margin: 0; font-size: 1.2em; color: var(--text-color); }
+        .reciter-card .arrow-icon { font-size: 1.5em; color: #aaa; }
+        .search-container {
+            display: none;
+            margin-bottom: 20px;
+        }
+        .search-container.show { display: block; }
+        .search-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.1em; box-sizing: border-box; }
+        .list-group-item {
+            background: #fff;
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .surah-details { flex-grow: 1; text-decoration: none; color: inherit; }
+        .surah-name { font-family: 'UthmanicFont', serif; font-size: 1.8em; }
+        .surah-meta { font-size: 0.9em; color: #888; }
+        .surah-actions { display: flex; align-items: center; gap: 10px; }
+        .action-icon { font-size: 1.6em; color: #aaa; text-decoration: none; background: none; border: none; cursor: pointer; padding: 5px; }
+        .favorite-btn.favorited { color: var(--favorite-color); }
+        .favorite-btn .bi-star-fill { display: none; }
+        .favorite-btn.favorited .bi-star { display: none; }
+        .favorite-btn.favorited .bi-star-fill { display: inline; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        .modal-content { background: #fff; padding: 0; border-radius: 16px; width: 90%; max-width: 450px; max-height: 80vh; display: flex; flex-direction: column; }
+        .modal-header { padding: 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;}
+        .modal-header h2 { margin: 0; }
+        .modal-close-btn { font-size: 1.8em; background: none; border: none; cursor: pointer; }
+        .modal-body { padding: 20px; overflow-y: auto; }
+        .reciter-list { list-style: none; padding: 0; margin: 0; }
+        .reciter-list li label { display: flex; align-items: center; gap: 15px; padding: 15px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+        .reciter-list li:last-child label { border-bottom: none; }
+        .reciter-list img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        .reciter-list input[type="radio"] { transform: scale(1.3); margin-left: auto; }
+        .modal-footer { padding: 20px; border-top: 1px solid #eee; display: flex; gap: 10px; }
+        .modal-btn { flex-grow: 1; padding: 12px; font-size: 1.1em; border-radius: 8px; border: 1px solid #ccc; cursor: pointer; font-family: inherit; }
+        .confirm-btn { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .sort-options label { display: block; margin: 15px 0; font-size: 1.1em; }
+        .sort-direction { display: flex; gap: 10px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+        .sort-direction button { flex-grow: 1; padding: 12px; font-size: 1em; cursor: pointer; border: 1px solid #ccc; background: #f8f8f8; border-radius: 8px; font-family: inherit; }
+        .sort-direction button.active { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+        
+        @media (max-width: 768px) {
+            .content-container { padding: 15px; }
+            .main-header h1 { font-size: 1.2em; }
+            .reciter-card .info h3 { font-size: 1.1em; }
+            .surah-name { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="main-header">
+        <h1>فهرست سوره‌ها</h1>
+        <button class="menu-toggle-btn" id="menu-toggle-btn"><i class="bi bi-three-dots-vertical"></i></button>
+        <ul class="dropdown-menu" id="main-menu">
+            <li><button id="sort-menu-btn"><i class="bi bi-sort-down"></i> مرتب سازی</button></li>
+            <li><a href="{% url 'quran:favorite_surahs_list' %}"><i class="bi bi-star"></i> فهرست شخصی</a></li>
+            <li><button id="search-menu-btn"><i class="bi bi-search"></i> جستجو</button></li>
+        </ul>
+    </header>
+
+    <div class="content-container">
+        <button class="reciter-card" id="open-reciter-modal-btn">
+            <img id="selected-reciter-photo" src="{% static 'quran/images/default_avatar.png' %}" alt="عکس قاری">
+            <div class="info">
+                <p>قاری منتخب</p>
+                <h3 id="selected-reciter-name">-- انتخاب نشده --</h3>
+            </div>
+            <i class="bi bi-chevron-down arrow-icon"></i>
+        </button>
+
+        <div class="search-container" id="search-container">
+            <input type="text" id="surah-search-input" class="search-input" placeholder="نام سوره را وارد کنید...">
+        </div>
+
+        <div id="surah-list">
+            {% for surah in all_surahs %}
+            <div class="list-group-item" data-clean-name="{{ surah.name_clean }}">
+                <a href="{% url 'quran:surah_detail' surah_number=surah.number %}" class="surah-details">
+                    <p class="surah-name">{{ surah.number }}. {{ surah.name }}</p>
+                    <p class="surah-meta">
+                        <span>{{ surah.get_revelation_place_display }}</span> - <span>{{ surah.ayahs.count }} آیه</span>
+                    </p>
+                </a>
+                <div class="surah-actions">
+                    <button class="action-icon favorite-btn {% if surah.id in favorite_surah_ids %}favorited{% endif %}" data-surah-id="{{ surah.id }}">
+                        <i class="bi bi-star"></i>
+                        <i class="bi bi-star-fill"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="reciter-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>انتخاب قاری</h2>
+            </div>
+            <div class="modal-body">
+                <ul class="reciter-list">
+                    {% for reciter in reciters %}
+                    <li>
+                        <label>
+                            <img src="{% if reciter.photo %}{{ reciter.photo.url }}{% else %}{% static 'quran/images/default_avatar.png' %}{% endif %}" alt="{{ reciter.name }}">
+                            <span>{{ reciter.name }}</span>
+                            <input type="radio" name="reciter_choice" value="{{ reciter.id }}" 
+                                   data-name="{{ reciter.name }}" 
+                                   data-photo="{% if reciter.photo %}{{ reciter.photo.url }}{% else %}{% static 'quran/images/default_avatar.png' %}{% endif %}">
+                        </label>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn" id="cancel-reciter-btn">انصراف</button>
+                <button class="modal-btn confirm-btn" id="confirm-reciter-btn">تایید</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="sort-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>مرتب‌سازی</h2>
+                <button class="modal-close-btn" id="close-sort-modal-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="sort-options">
+                    <label><input type="radio" name="sort_by" value="number" {% if current_sort == 'number' %}checked{% endif %}> بر اساس شماره سوره</label>
+                    <label><input type="radio" name="sort_by" value="name" {% if current_sort == 'name' %}checked{% endif %}> بر اساس نام سوره</label>
+                    <label><input type="radio" name="sort_by" value="revelation_order" {% if current_sort == 'revelation_order' %}checked{% endif %}> بر اساس ترتیب نزول</label>
+                </div>
+                <div class="sort-direction">
+                    <button data-order="asc" class="sort-direction-btn {% if current_order == 'asc' %}active{% endif %}">↓ صعودی</button>
+                    <button data-order="desc" class="sort-direction-btn {% if current_order == 'desc' %}active{% endif %}">↑ نزولی</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn confirm-btn" id="confirm-sort-btn">اعمال</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const defaultAvatar = "{% static 'quran/images/default_avatar.png' %}";
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        // Main Menu
+        const menuToggleBtn = document.getElementById('menu-toggle-btn');
+        const mainMenu = document.getElementById('main-menu');
+        menuToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            mainMenu.classList.toggle('show');
+        });
+        document.addEventListener('click', () => mainMenu.classList.remove('show'));
+
+        // Reciter Modal
+        const openReciterModalBtn = document.getElementById('open-reciter-modal-btn');
+        const reciterModal = document.getElementById('reciter-modal');
+        const confirmReciterBtn = document.getElementById('confirm-reciter-btn');
+        const cancelReciterBtn = document.getElementById('cancel-reciter-btn');
+        const selectedReciterPhoto = document.getElementById('selected-reciter-photo');
+        const selectedReciterName = document.getElementById('selected-reciter-name');
+        openReciterModalBtn.addEventListener('click', () => reciterModal.classList.add('show'));
+        cancelReciterBtn.addEventListener('click', () => reciterModal.classList.remove('show'));
+        confirmReciterBtn.addEventListener('click', () => {
+            const checkedRadio = document.querySelector('input[name="reciter_choice"]:checked');
+            if (checkedRadio) {
+                localStorage.setItem('selectedReciterId', checkedRadio.value);
+                localStorage.setItem('selectedReciterName', checkedRadio.dataset.name);
+                localStorage.setItem('selectedReciterPhoto', checkedRadio.dataset.photo);
+                updateReciterCard(checkedRadio.dataset.name, checkedRadio.dataset.photo);
+            }
+            reciterModal.classList.remove('show');
+        });
+        function updateReciterCard(name, photo) {
+            selectedReciterName.textContent = name || '-- انتخاب نشده --';
+            selectedReciterPhoto.src = photo || defaultAvatar;
+        }
+        const savedId = localStorage.getItem('selectedReciterId');
+        if (savedId) {
+            updateReciterCard(localStorage.getItem('selectedReciterName'), localStorage.getItem('selectedReciterPhoto'));
+            const radioToSelect = document.querySelector(`input[name="reciter_choice"][value="${savedId}"]`);
+            if (radioToSelect) radioToSelect.checked = true;
+        }
+
+        // Search
+        const searchMenuBtn = document.getElementById('search-menu-btn');
+        const searchContainer = document.getElementById('search-container');
+        const searchInput = document.getElementById('surah-search-input');
+        const allSurahItems = document.querySelectorAll('.list-group-item');
+        searchMenuBtn.addEventListener('click', () => {
+            searchContainer.classList.toggle('show');
+            mainMenu.classList.remove('show');
+            if(searchContainer.classList.contains('show')) searchInput.focus();
+        });
+        searchInput.addEventListener('input', function() {
+            const filterText = this.value.toLowerCase().trim();
+            allSurahItems.forEach(item => {
+                item.style.display = item.dataset.cleanName.toLowerCase().includes(filterText) ? "flex" : "none";
+            });
+        });
+
+        // Favorites
+        const favoriteButtons = document.querySelectorAll('.favorite-btn');
+        favoriteButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                fetch("{% url 'quran:toggle_favorite' %}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfToken },
+                    body: `surah_id=${this.dataset.surahId}`
+                }).then(response => response.json()).then(data => { 
+                    if (data.status === 'ok') this.classList.toggle('favorited');
+                });
+            });
+        });
+
+        // Sort Modal
+        const sortMenuBtn = document.getElementById('sort-menu-btn');
+        const sortModal = document.getElementById('sort-modal');
+        const closeSortModalBtn = document.getElementById('close-sort-modal-btn');
+        const confirmSortBtn = document.getElementById('confirm-sort-btn');
+        const directionBtns = document.querySelectorAll('.sort-direction-btn');
+        let selectedOrder = '{{ current_order|default:"asc" }}';
+        sortMenuBtn.addEventListener('click', () => {
+            sortModal.style.display = 'flex';
+            mainMenu.classList.remove('show');
+        });
+        closeSortModalBtn.addEventListener('click', () => sortModal.style.display = 'none');
+        sortModal.addEventListener('click', (e) => {
+            if (e.target === sortModal) sortModal.style.display = 'none';
+        });
+        directionBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                directionBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedOrder = this.dataset.order;
+            });
+        });
+        confirmSortBtn.addEventListener('click', () => {
+            const selectedSortBy = document.querySelector('input[name="sort_by"]:checked').value;
+            window.location.href = `/?sort=${selectedSortBy}&order=${selectedOrder}`;
+        });
+    });
+    </script>
+</body>
+</html>

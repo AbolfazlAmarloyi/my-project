@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}دارالقرآن{% endblock %}</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <main class="container" role="main">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <div class="main-audio-player">
+        <div class="player-controls">
+            <button id="prev-btn" title="آیه قبلی"><i class="bi bi-skip-backward-fill"></i></button>
+            <button id="main-play-pause-btn" title="پخش/توقف"><i class="bi bi-play-fill"></i></button>
+            <button id="next-btn" title="آیه بعدی"><i class="bi bi-skip-forward-fill"></i></button>
+        </div>
+        <div class="progress-wrapper">
+            <div class="progress-container" id="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="time-display" id="time-display">0:00 / 0:00</div>
+        </div>
+        <div class="now-playing-title" id="now-playing-title">پخش متوقف است</div>
+        <audio id="main-audio-element" preload="metadata"></audio>
+    </div>
+
+    {% block scripts %}
+    {% endblock %}
+</body>
+</html>

@@ -1,0 +1,137 @@
+/* static/css/custom.css (نسخه نهایی و اصلاح شده) */
+/* کد جدید و صحیح (برای TTF) */
+
+:root {
+    --primary-color: #2e7d32;
+    --light-gray: #f5f5f5;
+    --text-color: #333;
+    --surah-name-color: #263238;
+    --ayah-highlight-color: #e8f5e9;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--light-gray);
+    color: var(--text-color);
+    margin: 0;
+    padding: 20px 0 120px;
+    background-color: var(--light-gray); /* این به عنوان رنگ پشتیبان باقی می‌ماند */
+    background-image: url('../images/bg_texture.png');
+    background-repeat: repeat; /* باعث می‌شود طرح در کل صفحه تکرار شود */
+}
+
+.container {
+    max-width: 800px;
+    margin: 20px auto;
+    background: #fff;
+    padding: 10px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.surah-header {
+    text-align: center;
+    padding: 20px 0;
+    margin-bottom: 20px;
+}
+.surah-header h1 {
+    font-family: 'UthmanicFont', serif;
+    color: var(--surah-name-color);
+    font-size: 3em;
+    margin: 0;
+}
+.surah-header p { color: #7f8c8d; font-size: 1em; }
+
+.basmala {
+    text-align: center;
+    font-family: 'UthmanicFont', serif;
+    font-size: 2em;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.ayah {
+    padding: 25px 10px;
+    border-bottom: 1px solid #e9e9e9;
+    transition: background-color 0.3s;
+    border-radius: 8px;
+}
+.ayah:last-child { border-bottom: none; }
+.ayah.playing { background-color: var(--ayah-highlight-color); }
+
+.ayah-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+}
+
+.ayah-main-text {
+    flex-grow: 1;
+}
+.arabic-text, .surah-header h1, .basmala, .ayah-number {
+    font-family: 'Noto Naskh Arabic', serif; /* استفاده از فونت جدید گوگل */
+}
+.farsi-text { font-size: 1.1em; line-height: 1.8; color: #444; text-align: right; }
+
+.ayah-side-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+/* static/css/custom.css */
+
+.ayah-number {
+    width: 45px;
+    height: 45px;
+    
+    /* عکس طرح را به عنوان پس‌زمینه قرار می‌دهیم */
+    background-image: url('../images/ayah_emblem.png');
+    background-size: contain; /* عکس را به اندازه کامل عنصر کش می‌دهد */
+    background-position: center;
+    background-repeat: no-repeat;
+
+    /* حذف کردن حاشیه قبلی */
+    border: none;
+
+    /* تغییر رنگ عدد به سفید تا روی طرح خوانا باشد */
+    color: white;
+    
+    font-family: 'UthmanicFont', serif;
+    font-size: 1.2em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.play-ayah-btn {
+    background-color: transparent;
+    color: var(--primary-color);
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 2em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+}
+.play-ayah-btn:hover { color: #1e5522; }
+
+.arabic-text {
+    font-family: 'QuranFont', serif; /* از نام جدید فونت استفاده می‌کنیم */
+    font-size: 2.2em;
+    line-height: 2.2;
+    text-align: right;
+    margin: 0 0 15px 0;
+    font-weight: normal; /* فونت‌های قرآنی معمولا نیازی به ضخیم شدن ندارند */
+}
+
+/* برای اینکه نام سوره‌ها و شماره آیات هم با فونت جدید و زیبا نمایش داده شوند */
+.surah-header h1, .basmala, .ayah-number {
+    font-family: 'QuranFont', serif;
+}

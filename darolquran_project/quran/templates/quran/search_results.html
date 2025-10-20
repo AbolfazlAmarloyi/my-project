@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>نتایج جستجو برای: {{ query }}</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f4f9; color: #333; line-height: 1.8; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 20px 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .page-header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 30px; }
+        .page-header h1 { color: #2c3e50; margin: 0; }
+        .page-header p { color: #7f8c8d; }
+        .ayah { margin-bottom: 30px; border: 1px solid #eee; padding: 15px; border-radius: 5px; }
+        .ayah-info a { color: #3498db; text-decoration: none; font-weight: bold; }
+        .arabic-text { font-size: 1.6em; margin-bottom: 10px; color: #333; }
+        .farsi-text { font-size: 1.1em; color: #555; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1>نتایج جستجو برای: "{{ query }}"</h1>
+            <p>{{ results|length }} نتیجه یافت شد.</p>
+        </div>
+
+        {% if results %}
+            {% for ayah in results %}
+                <div class="ayah">
+                    <p class="ayah-info">
+                        <a href="{% url 'surah_detail' surah_number=ayah.surah.number %}">
+                            سوره {{ ayah.surah.name }} - آیه {{ ayah.number_in_surah }}
+                        </a>
+                    </p>
+                    <p class="arabic-text">{{ ayah.text_arabic }}</p>
+                    <p class="farsi-text">{{ ayah.text_farsi }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>هیچ نتیجه‌ای برای جستجوی شما یافت نشد.</p>
+        {% endif %}
+    </div>
+</body>
+</html>
